@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ኮልፊያንስ ቢንጎ - Kolfians Bingo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        .header {
+            color: #1e3a8a;
+            text-align: center;
+        }
+        .info-panel {
+            background: #fff;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 400px;
+        }
+        /* የካርቴላ ዲዛይን */
+        .bingo-board {
+            background-color: #1e3a8a; /* ሰማያዊ */
+            padding: 15px;
+            border-radius: 12px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            width: 320px;
+        }
+        .bingo-header {
+            color: white;
+            font-weight: bold;
+            font-size: 24px;
+            text-align: center;
+            padding-bottom: 10px;
+        }
+        .cell {
+            background-color: #3b82f6; /* ደማቅ ሰማያዊ */
+            color: white;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .cell.called {
+            background-color: #fbbf24; /* የተጠራ ቁጥር */
+            color: #000;
+        }
+        .controls {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            background-color: #10b981;
+            color: white;
+        }
+        .history {
+            margin-top: 20px;
+            width: 100%;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>ኮልፊያንስ ቢንጎ</h1>
+    <p>አስተዳዳሪ ስልክ፡ 0975196244</p>
+</div>
+
+<div class="info-panel">
+    <div>የአሁኑ ቀሪ ሂሳብ: <span id="balance">0.00</span> ብር</div>
+    <div>የተጠራ ቁጥር: <b id="currentNumber">-</b></div>
+    <div id="timer">ቀጣይ ጨዋታ በ: <span id="seconds">30</span> ሰከንድ</div>
+</div>
+
+<div class="bingo-header-row" style="display:flex; width:320px; justify-content:space-around; color:#1e3a8a; font-weight:bold; font-size:20px;">
+    <span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>
+</div>
+<div class="bingo-board" id="board">
+    </div>
+
+<div class="controls">
+    <button onclick="joinGame(5)">5 ብር</button>
+    <button onclick="joinGame(10)">10 ብር</button>
+    <button onclick="joinGame(50)">50 ብር</button>
+    <button onclick="joinGame(100)">100 ብር</button>
+</div>
+
+<div class="history">
+    <h3>የአሸናፊዎች ታሪክ</h3>
+    <ul id="winnerHistory"></ul>
+</div>
+
+<script>
+    let balance = 1000; // ለምሳሌ
+    const adminPhone = "0975196244";
+    const boardElement = document.getElementById('board');
+    
+    // 1. ካርቴላ መፍጠር (150 ካርቴላዎች መኖራቸውን ለማረጋገጥ ዳታቤዝ ያስፈልጋል)
+    function generateCard() {
+        boardElement.innerHTML = '';
+        for (let i = 0; i < 25; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.innerText = Math.floor(Math.random() * 75) + 1;
+            boardElement.appendChild(cell);
+        }
+    }
+
+    // 2. የኮሚሽን አቆራረጥ Logic
+    function joinGame(amount) {
+        let commission = 0;
+        if(amount == 5) commission = 1;
+        else if(amount == 10) commission = 2;
+        else if(amount == 20) commission = 3;
+        else if(amount == 50) commission = 5;
+        else if(amount == 100) commission = 10;
+        else if(amount == 200) commission = 25;
+        else if(amount == 500) commission = 40;
+
+        if (balance >= amount) {
+            balance -= amount;
+            document.getElementById('balance').innerText = balance;
+            alert(`በ ${amount} ብር ገብተዋል። ኮሚሽን ${commission} ብር ተቆርጧል።`);
+            startGame();
+        } else {
+            alert("በቂ ሂሳብ የለዎትም!");
+        }
+    }
+
+    // 3. ጨዋታ ማስጀመር እና 30 ሰከንድ ቆጠራ
+    function startGame() {
+        let count = 0;
+        let interval = setInterval(() => {
+            let num = Math.floor(Math.random() * 75) + 1;
+            document.getElementById('currentNumber').innerText = num;
+            count++;
+            
+            if(count > 20) { // ለሙከራ 20 ቁጥር ሲጠራ ይቁም
+                clearInterval(interval);
+                startCooldown();
+            }
+        }, 2000);
+    }
+
+    function startCooldown() {
+        let timeLeft = 30;
+        let cooldown = setInterval(() => {
+            timeLeft--;
+            document.getElementById('seconds').innerText = timeLeft;
+            if (timeLeft <= 0) {
+                clearInterval(cooldown);
+                alert("አዲስ ጨዋታ ዝግጁ ነው!");
+                document.getElementById('seconds').innerText = 30;
+            }
+        }, 1000);
+    }
+
+    generateCard();
+    document.getElementById('balance').innerText = balance;
+</script>
+
+</body>
+</html>
